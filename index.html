@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AegisRotary · Bearing vibration lab</title>
+    <link rel="stylesheet" href="web/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="wordmark">
+          <svg viewBox="0 0 44 44" width="36" aria-hidden="true">
+            <circle
+              cx="22"
+              cy="22"
+              r="19"
+              stroke="currentColor"
+              stroke-width="3"
+              fill="none"
+            />
+            <path
+              d="M0 22h12l4-8 6 17 6-23 4 14h12"
+              stroke="#55e6b6"
+              stroke-width="3"
+              fill="none"
+            /></svg
+          >AegisRotary
+        </div>
+        <nav>
+          <button aria-pressed="true" id="studyTab">Bearing study</button
+          ><button aria-pressed="false" id="simTab">Pump simulator</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="studyPanel">
+        <div class="intro">
+          <div>
+            <div class="tag">CWRU &nbsp; / &nbsp; EXPERIMENTAL DATA</div>
+            <h1>Bearing vibration lab</h1>
+            <p>
+              Drive-end accelerometer &nbsp;·&nbsp; 1,796 rpm &nbsp;·&nbsp; 0 hp
+              load &nbsp;·&nbsp; 48 kHz &nbsp;·&nbsp; 5 seconds
+            </p>
+          </div>
+          <a class="download" href="results/summary.csv" download
+            >↓ &nbsp; Results CSV</a
+          >
+        </div>
+        <div id="cases" role="group" aria-label="Select recording"></div>
+        <div class="charts">
+          <article>
+            <div class="row">
+              <h2>Acceleration</h2>
+              <span class="unit">g</span>
+            </div>
+            <p>First 100 ms · min–max trace</p>
+            <svg id="trace" class="chart" role="img"></svg>
+            <div class="row">
+              <small>5 s RMS</small><strong id="rms"></strong>
+            </div>
+          </article>
+          <article>
+            <div class="row">
+              <h2>Envelope spectrum</h2>
+              <span class="unit">g peak</span>
+            </div>
+            <p>50–200 Hz · dashed lines mark race frequencies</p>
+            <svg id="envelope" class="chart" role="img"></svg>
+            <div class="row">
+              <small>Strongest bin</small><strong id="peak"></strong>
+            </div>
+          </article>
+        </div>
+        <div class="options">
+          <label
+            ><input type="checkbox" id="fixed" /> Use the same vertical scales
+            for every recording</label
+          ><a id="source">Original MAT file</a>
+        </div>
+        <aside aria-live="polite">
+          <div class="tag">READING THE SIGNAL</div>
+          <h2 id="finding"></h2>
+          <p id="interpretation"></p>
+        </aside>
+        <details>
+          <summary>How the measurements work</summary>
+          <p>
+            Study labels come from Case Western Reserve University. RMS measures
+            the overall strength of vibration after subtracting the mean. The
+            envelope follows the size of the vibration as it changes. A Fourier
+            transform reveals how often those changes repeat.
+          </p>
+          <p>
+            The dashed markers use the SKF 6205 bearing geometry and measured
+            speed. Outer race = 3.5848 × shaft frequency. Inner race = 5.4152 ×
+            shaft frequency. Both markers appear for every record, so you can
+            check whether a peak lines up by coincidence.
+          </p>
+          <p>
+            <a
+              href="https://engineering.case.edu/bearingdatacenter/bearing-information"
+              >Bearing specifications ↗</a
+            >
+            ·
+            <a
+              href="https://engineering.case.edu/bearingdatacenter/download-data-file"
+              >Source catalogue ↗</a
+            >
+          </p>
+        </details>
+      </section>
+      <section id="simPanel" hidden>
+        <div class="tag">P-101 &nbsp; / &nbsp; SYNTHETIC MODEL</div>
+        <h1>Pump simulator</h1>
+        <p>
+          Change a fault or speed to generate a new signal. Motion is
+          illustrative. This eight-ball model uses different geometry from the
+          CWRU bearing.
+        </p>
+        <div class="sheet">
+          <div id="ar-lab">
+            <div
+              class="viz-row"
+              id="ar-cases"
+              role="group"
+              aria-label="Mechanical condition"
+            >
+              <button type="button" class="btn" aria-pressed="false">
+                Healthy
+              </button>
+              <button type="button" class="btn" aria-pressed="true">
+                Imbalance
+              </button>
+              <button type="button" class="btn" aria-pressed="false">
+                Misalignment
+              </button>
+              <button type="button" class="btn" aria-pressed="false">
+                Outer race fault
+              </button>
+            </div>
+            <div class="ar-panel">
+              <label class="form-label"
+                ><span class="ar-hd"
+                  >Speed <output id="ar-rpmV" class="ar-val"></output></span
+                ><input
+                  class="form-range"
+                  id="ar-rpm"
+                  type="range"
+                  min="600"
+                  max="3600"
+                  step="60"
+                  value="1800"
+              /></label>
+              <label class="form-label"
+                ><span class="ar-hd"
+                  >Load <output class="ar-val" id="ar-loadV"></output></span
+                ><input
+                  class="form-range"
+                  id="ar-load"
+                  type="range"
+                  min="10"
+                  max="100"
+                  step="5"
+                  value="65"
+              /></label>
+              <label class="form-label"
+                ><span class="ar-hd"
+                  >Fault severity
+                  <output class="ar-val" id="ar-sevV"></output></span
+                ><input
+                  class="form-range"
+                  id="ar-sev"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value="60"
+              /></label>
+            </div>
+            <div class="ar-rig">
+              <div>
+                <svg
+                  viewBox="0 0 554 202"
+                  role="img"
+                  aria-label="Side view of finned motor driving a centrifugal pump via a flexible coupling. Radial accelerometer mounted above the pump bearing."
+                  fill="var(--base)"
+                  stroke="var(--line)"
+                  stroke-linejoin="round"
+                >
+                  <defs>
+                    <linearGradient id="ar-steel" x2="0" y2="1">
+                      <stop stop-color="var(--grid)" />
+                      <stop offset=".24" stop-color="var(--base)" />
+                      <stop offset=".65" stop-color="var(--metal)" />
+                      <stop offset="1" stop-color="var(--line)" />
+                    </linearGradient>
+                    <linearGradient id="ar-housing" x2="0" y2="1">
+                      <stop stop-color="var(--blueface)" />
+                      <stop offset=".38" stop-color="var(--base)" />
+                      <stop offset="1" stop-color="var(--blueface)" />
+                    </linearGradient>
+                    <pattern
+                      id="ar-vents"
+                      width="7"
+                      height="10"
+                      patternUnits="userSpaceOnUse"
+                    >
+                      <path
+                        d="M3 1v7"
+                        stroke="var(--line)"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                      />
+                    </pattern>
+                    <g id="ar-bolt">
+                      <circle r="4" fill="var(--metal)" />
+                      <path d="M-1.8 0h3.6" />
+                    </g>
+                    <g id="ar-foot">
+                      <path d="M0 0h29l6 24h-41Z" fill="var(--grid)" />
+                      <rect
+                        x="-12"
+                        y="19"
+                        width="53"
+                        height="8"
+                        rx="1"
+                        fill="url(#ar-steel)"
+                      />
+                      <path d="M-8 19v-4h6v4m33 0v-4h6v4" />
+                    </g>
+                  </defs>
+                  <path d="M10 181H529L543 173H24Z" fill="var(--metal)" />
+                  <rect
+                    x="10"
+                    y="181"
+                    width="519"
+                    height="12"
+                    rx="2"
+                    fill="var(--grid)"
+                  />
+                  <path d="M529 181l14-8v11l-14 9Z" fill="var(--line)" />
+                  <path
+                    d="M39 185h93m252 0h106"
+                    stroke="var(--base)"
+                    stroke-width="2"
+                  />
+                  <use href="#ar-foot" x="76" y="154" />
+                  <use href="#ar-foot" x="165" y="154" />
+                  <use href="#ar-foot" x="329" y="154" />
+                  <use href="#ar-foot" x="435" y="154" />
+                  <rect
+                    x="210"
+                    y="96"
+                    width="213"
+                    height="17"
+                    fill="url(#ar-steel)"
+                  />
+                  <g id="ar-motor">
+                    <rect
+                      x="17"
+                      y="56"
+                      width="47"
+                      height="98"
+                      rx="14"
+                      fill="url(#ar-steel)"
+                    />
+                    <rect
+                      x="23"
+                      y="69"
+                      width="36"
+                      height="71"
+                      rx="5"
+                      fill="url(#ar-vents)"
+                      stroke="none"
+                    />
+                    <rect
+                      x="51"
+                      y="48"
+                      width="158"
+                      height="113"
+                      rx="13"
+                      fill="url(#ar-housing)"
+                      stroke="var(--rim)"
+                    />
+                    <g id="ar-fins" stroke="var(--rim)" stroke-width=".8"></g>
+                    <rect
+                      x="52"
+                      y="47"
+                      width="11"
+                      height="115"
+                      rx="4"
+                      fill="url(#ar-steel)"
+                    />
+                    <rect
+                      x="193"
+                      y="47"
+                      width="11"
+                      height="115"
+                      rx="4"
+                      fill="url(#ar-steel)"
+                    />
+                    <path
+                      d="M204 52q22 3 22 24v57q0 20-22 24Z"
+                      fill="url(#ar-steel)"
+                    />
+                    <rect
+                      x="224"
+                      y="83"
+                      width="10"
+                      height="43"
+                      rx="3"
+                      fill="url(#ar-steel)"
+                    />
+                    <rect
+                      x="89"
+                      y="26"
+                      width="71"
+                      height="32"
+                      rx="4"
+                      fill="var(--metal)"
+                    />
+                    <rect
+                      x="85"
+                      y="22"
+                      width="79"
+                      height="7"
+                      rx="2"
+                      fill="var(--grid)"
+                    />
+                    <path d="M97 36h54v15H97Z" />
+                    <path d="M102 40h22m-22 6h40" stroke-width="2" />
+                    <path d="M89 35H77v12h12Z" fill="var(--grid)" />
+                    <path
+                      d="M77 41H56Q43 41 43 28V12"
+                      stroke-width="3"
+                      fill="none"
+                    />
+                    <rect
+                      x="91"
+                      y="88"
+                      width="72"
+                      height="33"
+                      rx="3"
+                      fill="var(--base)"
+                    />
+                    <path d="M99 97h24m-24 7h55m-55 7h48" stroke-width="2" />
+                    <path d="M133 97h20" stroke="var(--a)" stroke-width="3" />
+                  </g>
+                  <g id="ar-coupling">
+                    <rect
+                      x="245"
+                      y="85"
+                      width="48"
+                      height="39"
+                      rx="4"
+                      fill="url(#ar-steel)"
+                    />
+                    <rect
+                      x="253"
+                      y="76"
+                      width="32"
+                      height="57"
+                      rx="3"
+                      fill="url(#ar-steel)"
+                    />
+                    <rect
+                      id="ar-flex"
+                      x="264"
+                      y="75"
+                      width="10"
+                      height="59"
+                      rx="1"
+                      fill="var(--rim)"
+                    />
+                    <g
+                      id="ar-slots"
+                      stroke="var(--line)"
+                      stroke-width="2.5"
+                    ></g>
+                  </g>
+                  <path d="M310 120l8 39h50l9-39Z" fill="var(--grid)" />
+                  <rect
+                    x="302"
+                    y="78"
+                    width="97"
+                    height="53"
+                    rx="7"
+                    fill="url(#ar-housing)"
+                    stroke="var(--rim)"
+                  />
+                  <rect
+                    x="309"
+                    y="72"
+                    width="10"
+                    height="65"
+                    rx="3"
+                    fill="url(#ar-steel)"
+                  />
+                  <rect
+                    x="365"
+                    y="72"
+                    width="10"
+                    height="65"
+                    rx="3"
+                    fill="url(#ar-steel)"
+                  />
+                  <rect
+                    x="325"
+                    y="84"
+                    width="34"
+                    height="41"
+                    rx="4"
+                    fill="var(--base)"
+                  />
+                  <path d="M325 97h34v15h-34Z" fill="url(#ar-steel)" />
+                  <g id="ar-balls" fill="var(--blueface)"></g>
+                  <path
+                    d="M342 58V34Q342 18 358 18H391"
+                    stroke="var(--rim)"
+                    fill="none"
+                    stroke-width="2"
+                  />
+                  <rect
+                    x="333"
+                    y="54"
+                    width="18"
+                    height="23"
+                    rx="3"
+                    fill="var(--a)"
+                    stroke="var(--rim)"
+                  />
+                  <rect
+                    x="329"
+                    y="71"
+                    width="26"
+                    height="6"
+                    rx="1"
+                    fill="var(--blueface)"
+                  />
+                  <path d="M338 59h8m-8 4h8" stroke="var(--base)" />
+                  <path
+                    d="M391 18h5l5-8 5 16 5-12 4 4h10"
+                    fill="none"
+                    stroke="var(--a)"
+                    stroke-width="1.6"
+                  />
+                  <path d="M494 84h51v41h-51Z" fill="url(#ar-steel)" />
+                  <rect
+                    x="533"
+                    y="76"
+                    width="11"
+                    height="57"
+                    rx="1"
+                    fill="url(#ar-steel)"
+                  />
+                  <path
+                    d="M440 39V21h40v45q42 18 39 60c-4 56-110 69-132-1q-13-69 53-86Z"
+                    fill="url(#ar-housing)"
+                    stroke="var(--rim)"
+                  />
+                  <rect
+                    x="430"
+                    y="12"
+                    width="60"
+                    height="11"
+                    rx="1"
+                    fill="url(#ar-steel)"
+                  />
+                  <circle
+                    cx="451"
+                    cy="105"
+                    r="59"
+                    fill="var(--blueface)"
+                    stroke="var(--rim)"
+                  />
+                  <g id="ar-ring"></g>
+                  <circle
+                    cx="451"
+                    cy="105"
+                    r="47"
+                    fill="var(--base)"
+                    stroke="var(--rim)"
+                  />
+                  <g id="ar-rotor">
+                    <g
+                      id="ar-blades"
+                      fill="var(--blueface)"
+                      stroke="var(--rim)"
+                    ></g>
+                    <circle
+                      id="ar-mass"
+                      cx="451"
+                      cy="69"
+                      r="6"
+                      fill="var(--b)"
+                      stroke="var(--ink)"
+                    />
+                  </g>
+                  <circle cx="451" cy="105" r="15" fill="url(#ar-steel)" />
+                  <circle cx="451" cy="105" r="7" fill="var(--blueface)" />
+                  <path
+                    d="M451 8v-5m18 5v-5m78 92h6m-6 19h6"
+                    stroke="var(--a)"
+                    stroke-width="2"
+                  />
+                </svg>
+                <div class="ar-key text-small">
+                  <span>Drive motor</span><span>Coupling</span
+                  ><span>Sensor</span><span>Impeller</span>
+                </div>
+              </div>
+              <div class="ar-lens">
+                <svg
+                  viewBox="-80 -80 160 160"
+                  aria-label="Bearing cross-section with eight rolling elements and fixed outer race"
+                  role="img"
+                  stroke="var(--line)"
+                  fill="var(--metal)"
+                >
+                  <circle r="70" />
+                  <circle r="64" fill="var(--grid)" />
+                  <circle r="57.6" fill="var(--base)" />
+                  <circle r="48" fill="none" stroke-dasharray="3 4" />
+                  <circle r="38.4" fill="var(--grid)" />
+                  <circle r="31" fill="var(--blueface)" stroke="var(--rim)" />
+                  <g id="ar-cage"></g>
+                  <g id="ar-hub">
+                    <circle r="23" fill="url(#ar-steel)" />
+                    <path d="M-4-23v8h8v-8" fill="var(--base)" />
+                    <circle r="4" />
+                  </g>
+                  <g id="ar-pit">
+                    <path
+                      d="M-6 -58L0 -66L6 -58Z"
+                      fill="var(--b)"
+                      stroke="var(--ink)"
+                    />
+                    <circle
+                      id="ar-hit"
+                      cy="-58"
+                      r="12"
+                      fill="none"
+                      stroke="var(--b)"
+                      stroke-width="3"
+                    />
+                  </g>
+                </svg>
+                <div class="text-center text-small">
+                  Bearing detail
+                  <div class="ar-sub" id="ar-bp"></div>
+                </div>
+              </div>
+            </div>
+            <div class="ar-hd">
+              <div class="viz-row">
+                <button type="button" class="btn" id="ar-play">Pause</button
+                ><span class="text-small ar-sub">Motion at 1/60 speed</span>
+              </div>
+              <span id="ar-focus" class="viz-badge"></span>
+            </div>
+            <hr />
+            <div class="ar-stats" aria-live="polite">
+              <div>
+                <span class="text-small ar-sub">Shaft frequency</span
+                ><strong class="ar-val" id="ar-hz"></strong>
+              </div>
+              <div>
+                <span class="text-small ar-sub">Acceleration RMS</span
+                ><strong class="ar-val" id="ar-rms"></strong>
+              </div>
+              <div>
+                <span class="text-small ar-sub">Peak / RMS</span
+                ><strong class="ar-val" id="ar-cf"></strong>
+              </div>
+              <div>
+                <span class="text-small ar-sub">Strongest FFT bin</span
+                ><strong class="ar-val" id="ar-max"></strong>
+              </div>
+            </div>
+            <div class="ar-hd">
+              <div class="viz-row text-small">
+                <span><i class="ar-legend"></i>Sensor</span
+                ><label class="form-check"
+                  ><input
+                    class="form-check-input"
+                    id="ar-compare"
+                    type="checkbox"
+                    checked
+                  /><span class="form-check-label"
+                    ><i class="ar-legend ar-ref"></i>Healthy reference</span
+                  ></label
+                >
+              </div>
+              <span class="text-small ar-sub"
+                >1 s capture · 4,096 samples/s</span
+              >
+            </div>
+            <div class="ar-plots">
+              <div>
+                <h3>Radial acceleration</h3>
+                <div class="ar-hd">
+                  <span class="text-small ar-sub">m/s²</span
+                  ><label class="form-label"
+                    ><select
+                      class="form-select"
+                      id="ar-window"
+                      aria-label="Waveform time window"
+                    >
+                      <option value="50">50 ms</option>
+                      <option value="100" selected>100 ms</option>
+                      <option value="250">250 ms</option>
+                      <option value="1000">1,000 ms</option>
+                    </select></label
+                  >
+                </div>
+                <svg
+                  class="ar-plot"
+                  role="img"
+                  aria-label="Time domain acceleration in metres per second squared"
+                  id="ar-wave"
+                ></svg>
+                <div class="text-small ar-probe" id="ar-wread"></div>
+              </div>
+              <div>
+                <h3>Frequency spectrum</h3>
+                <div class="ar-hd">
+                  <span class="text-small ar-sub">Peak m/s²</span
+                  ><label class="form-label"
+                    ><select
+                      class="form-select"
+                      id="ar-band"
+                      aria-label="Frequency range"
+                    >
+                      <option value="250">0–250 Hz</option>
+                      <option value="1200">0–1,200 Hz</option>
+                      <option value="2000">0–2,000 Hz</option>
+                    </select></label
+                  >
+                </div>
+                <svg
+                  class="ar-plot"
+                  role="img"
+                  aria-label="Hann-windowed acceleration spectrum"
+                  id="ar-spec"
+                ></svg>
+                <div class="text-small ar-probe" id="ar-sread"></div>
+              </div>
+            </div>
+            <hr />
+            <div class="ar-hd">
+              <h3>Frequency markers</h3>
+              <span class="text-small ar-sub">Hann window · 1 Hz bins</span>
+            </div>
+            <table class="table table-sm tabular-nums text-small">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th class="text-end">Target Hz</th>
+                  <th class="text-end">Peak m/s²</th>
+                  <th class="text-end">Healthy</th>
+                </tr>
+              </thead>
+              <tbody id="ar-orders"></tbody>
+            </table>
+            <div class="text-small ar-sub">
+              Nearest FFT bin · 8 balls · Ball / pitch diameter 0.20 · Contact
+              angle 0°
+            </div>
+          </div>
+        </div>
+        <details>
+          <summary>Try a fault comparison</summary>
+          <p>
+            Set 1,800 rpm and 60% severity. Switch from healthy to imbalance,
+            then misalignment. Compare the 30 and 60 Hz amplitudes. For an outer
+            race fault, look near 96 Hz and widen the frequency range to see
+            higher harmonics. The chart scales adapt to each capture.
+          </p>
+          <p>
+            Load is a simple amplitude multiplier. Severity scales a synthetic
+            disturbance. Neither setting represents a measured operating limit.
+          </p>
+        </details>
+      </section>
+      <footer>
+        Engineering demonstration &nbsp; / &nbsp; Offline analysis only &nbsp; ·
+        &nbsp; No live machinery connected
+      </footer>
+    </main>
+    <script src="results/study.js"></script>
+    <script src="web/simulator.js"></script>
+    <script src="web/dashboard.js"></script>
+  </body>
+</html>
